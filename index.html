@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+c la<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -9,69 +9,88 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #060810;
-  --paper: #c9b896;
-  --paper-dim: #8a7a5c;
-  --rust: #8a3a2a;
-  --rust-bright: #b85040;
-  --crimson: #901020;
-  --crimson-bright: #c82030;
-  --gear: #6a5a40;
-  --gear-bright: #9a8560;
-  --text: #d4c5a0;
-  --text-dim: #7a6a4a;
-  --ink: #030406;
-  --cold: #0a1830;
-  --cold-mid: #1a2f50;
+  /* Color tokens — OKLCH */
+  --bg:             oklch(5%  0.012 265);
+  --paper:          oklch(75% 0.04  70);
+  --paper-dim:      oklch(50% 0.04  70);
+  --rust:           oklch(35% 0.10  30);
+  --rust-bright:    oklch(45% 0.12  25);
+  --crimson:        oklch(32% 0.15  15);
+  --crimson-bright: oklch(45% 0.18  15);
+  --gear:           oklch(38% 0.03  70);
+  --gear-bright:    oklch(54% 0.04  70);
+  --text:           oklch(78% 0.04  75);
+  --text-dim:       oklch(44% 0.04  70);
+  --ink:            oklch(3%  0.008 265);
+  --cold:           oklch(12% 0.04  240);
+  --cold-mid:       oklch(21% 0.06  235);
+  --amber:          oklch(67% 0.12  65);
+  --amber-bright:   oklch(74% 0.13  65);
+  --amber-warm:     oklch(65% 0.09  68);
+  --moon:           oklch(88% 0.03  75);
+  --seal-red:       oklch(42% 0.15  15);
+  --seal-red-dark:  oklch(22% 0.12  15);
+  /* Z-index scale */
+  --z-ghost:        2;
+  --z-bg-element:   3;
+  --z-particles:    5;
+  --z-page:        10;
+  --z-content:     20;
+  --z-interactive: 30;
+  --z-overlay:     50;
+  --z-scanlines:   55;
+  --z-grain:       60;
+  --z-hud:        100;
+  --z-cursor:     900;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Cormorant Garamond', Georgia, serif; cursor: none; }
 
 /* CURSOR */
-.cursor { position: fixed; width: 24px; height: 24px; border: 1px solid var(--paper-dim); border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%); z-index: 9999; mix-blend-mode: difference; transition: width .22s, height .22s, border-color .22s, border-radius .22s; }
+.cursor { position: fixed; width: 24px; height: 24px; border: 1px solid var(--paper-dim); border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%); z-index: var(--z-cursor); mix-blend-mode: difference; transition: border-color 80ms linear, opacity 80ms linear; }
 .cursor::before { content: ""; position: absolute; inset: 50%; width: 3px; height: 3px; background: var(--paper); border-radius: 50%; transform: translate(-50%,-50%); }
 .cursor.hot { width: 50px; height: 50px; border-color: var(--crimson-bright); border-radius: 0; transform: translate(-50%,-50%) rotate(45deg); }
 .cursor.hot::before { background: var(--crimson-bright); border-radius: 0; }
 
 /* OVERLAYS */
-#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.78) 100%); z-index: 50; }
-#grain { position: fixed; inset: 0; pointer-events: none; opacity: .09; z-index: 60; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E"); mix-blend-mode: overlay; animation: grainShift .8s steps(6) infinite; }
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.78) 100%); z-index: var(--z-overlay); }
+#grain { position: fixed; inset: 0; pointer-events: none; opacity: .09; z-index: var(--z-grain); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E"); mix-blend-mode: overlay; animation: grainShift .8s steps(6) infinite; }
 @keyframes grainShift { 0%{transform:translate(0,0)} 20%{transform:translate(-2%,1%)} 40%{transform:translate(1%,-1%)} 60%{transform:translate(-1%,-2%)} 80%{transform:translate(2%,2%)} 100%{transform:translate(0,0)} }
-#scanlines { position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 3px); z-index: 55; }
-#particles { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#scanlines { position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 3px); z-index: var(--z-scanlines); }
+#particles { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-particles); }
 
 /* PAGES */
 .page { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 1.2s; overflow: hidden; }
-.page.active { opacity: 1; visibility: visible; z-index: 10; }
-.page.exiting { opacity: 0; z-index: 9; transition: opacity 1.6s ease; }
+.page.active { opacity: 1; visibility: visible; z-index: var(--z-page); }
+.page.exiting { opacity: 0; z-index: calc(var(--z-page) - 1); transition: opacity 1.6s ease; }
 
 /* HUD */
-.hud { position: fixed; top: 24px; left: 24px; z-index: 100; font-family: 'JetBrains Mono',monospace; font-size: 11px; letter-spacing: .15em; color: var(--text-dim); text-transform: uppercase; pointer-events: none; }
+.hud { position: fixed; top: 24px; left: 24px; z-index: var(--z-hud); font-family: 'JetBrains Mono',monospace; font-size: 11px; letter-spacing: .15em; color: var(--text-dim); text-transform: uppercase; pointer-events: none; }
 .hud .stamp { border: 1px solid var(--text-dim); padding: 4px 10px; display: inline-block; transform: rotate(-1.2deg); opacity: .7; }
-.hud-right { position: fixed; top: 24px; right: 24px; z-index: 100; font-family: 'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .2em; color: var(--text-dim); pointer-events: none; }
-.hud-bottom { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; font-family: 'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .3em; color: var(--text-dim); text-transform: uppercase; pointer-events: none; opacity: .6; text-align: center; }
+.hud-right { position: fixed; top: 24px; right: 24px; z-index: var(--z-hud); font-family: 'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .2em; color: var(--text-dim); pointer-events: none; }
+.hud-bottom { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: var(--z-hud); font-family: 'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .3em; color: var(--text-dim); text-transform: uppercase; pointer-events: none; opacity: .6; text-align: center; }
 .hud-bottom .hint { margin-top: 6px; animation: pulseHint 3s ease-in-out infinite; }
 @keyframes pulseHint { 0%,100%{opacity:.3} 50%{opacity:.85} }
 
 /* COMMON */
 .frame { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hidden-door { position: absolute; cursor: none; z-index: 30; pointer-events: auto; transition: filter .3s; }
+.hidden-door { position: absolute; cursor: none; z-index: var(--z-interactive); pointer-events: auto; transition: filter .3s; }
 .hidden-door:hover { filter: drop-shadow(0 0 14px var(--crimson-bright)) drop-shadow(0 0 30px var(--crimson)); }
 .door-label { position: absolute; font-family: 'JetBrains Mono',monospace; font-size: 9px; letter-spacing: .3em; color: var(--crimson-bright); text-transform: uppercase; opacity: 0; transition: opacity .4s; pointer-events: none; white-space: nowrap; text-shadow: 0 0 8px var(--bg); }
 .hidden-door:hover + .door-label, .hidden-door:hover ~ .door-label { opacity: 1; }
 
-.excerpt { position: absolute; z-index: 20; max-width: 520px; padding: 20px 28px; font-family: 'Cormorant Garamond',serif; font-weight: 300; font-style: italic; line-height: 1.7; color: var(--text); text-shadow: 0 0 28px rgba(0,0,0,.95); pointer-events: none; }
+.excerpt { position: absolute; z-index: var(--z-content); max-width: 520px; padding: 20px 28px; font-family: 'Cormorant Garamond',serif; font-weight: 300; font-style: italic; line-height: 1.7; color: var(--text); text-shadow: 0 0 28px rgba(0,0,0,.95); pointer-events: none; }
 .excerpt .quote { font-size: 21px; letter-spacing: .01em; }
 .excerpt .cite { margin-top: 18px; font-family: 'JetBrains Mono',monospace; font-size: 10px; font-style: normal; letter-spacing: .25em; text-transform: uppercase; color: var(--text-dim); }
 .excerpt .cite::before { content: "— "; color: var(--crimson-bright); }
 .page.active .excerpt { animation: textReveal 2.8s ease-out .7s both; }
 
-.page-stamp { position: absolute; bottom: 24px; right: 24px; z-index: 100; font-family: 'JetBrains Mono',monospace; font-size: 10px; color: var(--text-dim); letter-spacing: .3em; border: 1px solid var(--text-dim); padding: 4px 12px; transform: rotate(1deg); opacity: .5; pointer-events: none; }
+.page-stamp { position: absolute; bottom: 24px; right: 24px; z-index: var(--z-hud); font-family: 'JetBrains Mono',monospace; font-size: 10px; color: var(--text-dim); letter-spacing: .3em; border: 1px solid var(--text-dim); padding: 4px 12px; transform: rotate(1deg); opacity: .5; pointer-events: none; }
 
 /* ghost background title */
-.ghost-title { position: absolute; font-family: 'UnifrakturCook',serif; color: transparent; pointer-events: none; white-space: nowrap; z-index: 2; mix-blend-mode: screen; animation: ghostBreath 10s ease-in-out infinite; }
+.ghost-title { position: absolute; font-family: 'UnifrakturCook',serif; color: transparent; pointer-events: none; white-space: nowrap; z-index: var(--z-ghost); mix-blend-mode: screen; animation: ghostBreath 10s ease-in-out infinite; }
 @keyframes ghostBreath { 0%,100%{opacity:.07} 50%{opacity:.14} }
 
 /* form-texture overlay */
@@ -116,7 +135,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 #page6  { background: linear-gradient(180deg, #0a0d18 0%, #060812 50%, #02050a 100%); }
 #page7  { background: linear-gradient(180deg, #0c1218 0%, #060a10 100%); }
 #page8  { background: radial-gradient(circle at 50% 50%, #1a1410 0%, #0a0806 70%, #050302 100%); }
-#ending { background: #000; }
+#ending { background: oklch(5% 0.01 45); }
 
 /* COVER */
 #cover .title { font-family: 'UnifrakturCook',serif; font-size: clamp(110px,13vw,200px); line-height: 1; color: var(--paper); letter-spacing: -.04em; text-shadow: 0 0 80px rgba(0,0,0,.9), 0 0 40px rgba(201,184,150,.18); animation: flicker 8s infinite; margin-bottom: 18px; z-index: 20; position: relative; }
@@ -134,6 +153,66 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 #ending .end-sub { margin-top: 28px; font-family: 'JetBrains Mono',monospace; font-size: 11px; letter-spacing: .4em; color: var(--text-dim); text-align: center; text-transform: uppercase; }
 #ending .restart { margin-top: 50px; padding: 12px 36px; border: 1px solid var(--paper-dim); font-family: 'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .4em; color: var(--paper-dim); text-transform: uppercase; background: transparent; cursor: none; transition: all .3s; z-index: 20; }
 #ending .restart:hover { color: var(--crimson-bright); border-color: var(--crimson-bright); box-shadow: 0 0 30px rgba(160,24,40,.3); }
+
+/* ── SVG COLOR TOKEN BRIDGE ─────────────────────────────────────────── */
+/* Override SVG presentation attributes with CSS token references */
+[fill="#c9b896"]      { fill:       var(--paper);        }
+[fill="#d4c5a0"]      { fill:       var(--text);         }
+[fill="#8a7a5c"]      { fill:       var(--paper-dim);    }
+[fill="#b85040"]      { fill:       var(--rust-bright);  }
+[fill="#8a3a2a"]      { fill:       var(--rust);         }
+[fill="#6a5a40"]      { fill:       var(--gear);         }
+[fill="#9a8560"]      { fill:       var(--gear-bright);  }
+[fill="#7a6a4a"]      { fill:       var(--text-dim);     }
+[fill="#c89840"]      { fill:       var(--amber);        }
+[fill="#e8b048"]      { fill:       var(--amber-bright); }
+[fill="#c0a060"]      { fill:       var(--amber-warm);   }
+[fill="#e8dcb8"],
+[fill="#eae0c0"]      { fill:       var(--moon);         }
+[fill="#e0c080"]      { fill:       var(--amber-bright); }
+[fill="#a02020"]      { fill:       var(--crimson);      }
+[stroke="#c9b896"]    { stroke:     var(--paper);        }
+[stroke="#d4c5a0"]    { stroke:     var(--text);         }
+[stroke="#8a7a5c"]    { stroke:     var(--paper-dim);    }
+[stroke="#b85040"]    { stroke:     var(--rust-bright);  }
+[stroke="#e0c080"]    { stroke:     var(--amber-bright); }
+[stroke="#e8dcb8"]    { stroke:     var(--moon);         }
+[stroke="#e8b048"]    { stroke:     var(--amber-bright); }
+[stop-color="#c9b896"]   { stop-color: var(--paper);        }
+[stop-color="#d4c5a0"]   { stop-color: var(--text);         }
+[stop-color="#eee0c0"],
+[stop-color="#e8dcb8"]   { stop-color: var(--moon);         }
+[stop-color="#e8b048"]   { stop-color: var(--amber-bright); }
+[stop-color="#c89840"]   { stop-color: var(--amber);        }
+[stop-color="#b03030"]   { stop-color: var(--seal-red);     }
+[stop-color="#600e0e"]   { stop-color: var(--seal-red-dark);}
+[stop-color="#c02010"]   { stop-color: var(--crimson-bright);}
+[stop-color="#c82030"]   { stop-color: var(--crimson-bright);}
+
+/* ── FOCUS STATES ────────────────────────────────────────────────────── */
+.enter-door:focus-visible,
+.hidden-door:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--crimson-bright), 0 0 20px var(--crimson);
+}
+.hidden-door:focus-visible + .door-label,
+.hidden-door:focus-visible ~ .door-label { opacity: 1; }
+#ending .restart:focus-visible {
+  outline: none;
+  color: var(--crimson-bright);
+  border-color: var(--crimson-bright);
+  box-shadow: 0 0 30px oklch(32% 0.15 15 / 30%), 0 0 0 2px var(--crimson-bright);
+}
+
+/* ── PREFERS REDUCED MOTION ─────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .page, .page.exiting { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -192,14 +271,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   <div class="title">K.</div>
   <div class="subtitle">A Labyrinth in Eight Frames</div>
   <div class="byline">Franz Kafka · 1883 — 1924</div>
-  <div class="enter"><div class="enter-door hidden-door" data-next="page1"></div></div>
+  <div class="enter"><div class="enter-door hidden-door" data-next="page1" tabindex="0"></div></div>
 </div>
 </div>
 
 <!-- ═══════════════════════════════════════════════════ PAGE 1: DAS SCHLOSS -->
 <div class="page" id="page1">
 <div class="form-bg"></div>
-<div class="ghost-title" style="-webkit-text-stroke: 1px #2a4a8a; font-size: 22vw; right: -80px; bottom: -60px; opacity: .06; transform: rotate(4deg);">Schloß</div>
+<div class="ghost-title" lang="de" style="-webkit-text-stroke: 1px #2a4a8a; font-size: 22vw; right: -80px; bottom: -60px; opacity: .06; transform: rotate(4deg);">Schloß</div>
 
 <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>
@@ -340,7 +419,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   <g transform="translate(968,525)">
     <circle r="29" fill="url(#sealR)" opacity=".75"/>
     <circle r="22" fill="none" stroke="#e0c080" stroke-width=".7" opacity=".5"/>
-    <text text-anchor="middle" y="7" font-family="JetBrains Mono,monospace" font-size="9" fill="rgba(255,215,170,.55)">VERBOTEN</text>
+    <text lang="de" text-anchor="middle" y="7" font-family="JetBrains Mono,monospace" font-size="9" fill="rgba(255,215,170,.55)">VERBOTEN</text>
   </g>
   <g transform="translate(836,444)">
     <circle r="18" fill="url(#sealR)" opacity=".5"/>
@@ -360,11 +439,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 </svg>
 
 <!-- HIDDEN DOOR: castle gate -->
-<div class="hidden-door" data-next="page2" style="left:50.5%;top:23%;width:52px;height:85px;background:transparent;"></div>
+<div class="hidden-door" data-next="page2" style="left:50.5%;top:23%;width:52px;height:85px;background:transparent;" tabindex="0"></div>
 <div class="door-label" style="left:47%;top:36%;">the gate that will not open →</div>
 
 <div class="excerpt" style="left:4%;top:13%;">
-  <div class="quote">"It was late evening when K. arrived. The village lay deep in snow. The Castle hill was hidden, veiled in mist and darkness, nor was there even a glimmer of light to show that a castle was there."</div>
+  <div class="quote">“It was late evening when K. arrived. The village lay deep in snow. The Castle hill was hidden, veiled in mist and darkness, nor was there even a glimmer of light to show that a castle was there.”</div>
   <div class="cite">Das Schloß · 1926</div>
 </div>
 <div class="page-stamp">I / VIII</div>
@@ -372,7 +451,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 
 <!-- ═══════════════════════════════════════════════════ PAGE 2: DIE VERWANDLUNG -->
 <div class="page" id="page2">
-<div class="ghost-title" style="-webkit-text-stroke: 1px #4a3070; font-size: 13vw; left:-40px; top:-20px; opacity:.065; transform:rotate(-3deg);">Verwandlung</div>
+<div class="ghost-title" lang="de" style="-webkit-text-stroke: 1px #4a3070; font-size: 13vw; left:-40px; top:-20px; opacity:.065; transform:rotate(-3deg);">Verwandlung</div>
 
 <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>
@@ -480,7 +559,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 
 <!-- Bug walker HIDDEN DOOR -->
 <svg class="hidden-door bug-walker" data-next="page3"
-     style="left:28%;top:66%;width:95px;height:58px;" viewBox="0 0 95 58">
+     style="left:28%;top:66%;width:95px;height:58px;" viewBox="0 0 95 58" tabindex="0">
   <g transform="translate(47,29)">
     <ellipse cx="0" cy="0" rx="25" ry="13" fill="#222010" stroke="#3a3018" stroke-width=".6"/>
     <ellipse cx="-14" cy="0" rx="9" ry="10" fill="#141008"/>
@@ -500,7 +579,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 <div class="door-label" style="left:28%;top:76%;">follow the vermin →</div>
 
 <div class="excerpt" style="right:5%;top:12%;text-align:right;">
-  <div class="quote">"When Gregor Samsa woke one morning from troubled dreams, he found himself transformed in his bed into a monstrous vermin."</div>
+  <div class="quote">“When Gregor Samsa woke one morning from troubled dreams, he found himself transformed in his bed into a monstrous vermin.”</div>
   <div class="cite">Die Verwandlung · 1915</div>
 </div>
 <div class="page-stamp">II / VIII</div>
@@ -509,7 +588,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 <!-- ═══════════════════════════════════════════════════ PAGE 3: DER PROCESS -->
 <div class="page" id="page3">
 <!-- SCHULDIG ghost -->
-<div style="position:absolute;font-family:'UnifrakturCook',serif;font-size:21vw;color:#901020;opacity:.055;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-7deg);pointer-events:none;z-index:2;white-space:nowrap;letter-spacing:.04em;animation:ghostBreath 10s ease-in-out infinite;">Schuldig</div>
+<div lang="de" style="position:absolute;font-family:'UnifrakturCook',serif;font-size:21vw;color:#901020;opacity:.055;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-7deg);pointer-events:none;z-index:2;white-space:nowrap;letter-spacing:.04em;animation:ghostBreath 10s ease-in-out infinite;">Schuldig</div>
 
 <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>
@@ -653,7 +732,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
       <line x1="5" y1="22" x2="39" y2="22"/><line x1="5" y1="28" x2="30" y2="28"/>
       <line x1="5" y1="34" x2="39" y2="34"/><line x1="5" y1="40" x2="26" y2="40"/>
     </g>
-    <text x="6" y="54" font-family="JetBrains Mono,monospace" font-size="8" fill="#a02020" transform="rotate(-22 22 48)" opacity=".85">SCHULDIG</text>
+    <text lang="de" x="6" y="54" font-family="JetBrains Mono,monospace" font-size="8" fill="#a02020" transform="rotate(-22 22 48)" opacity=".85">SCHULDIG</text>
   </g>
   <g transform="translate(1310,105) rotate(14)">
     <rect width="40" height="54" fill="#c9b896" opacity=".75"/>
@@ -711,11 +790,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 <div class="file-paper" style="left:67%;top:73%;animation:drift 5s 1.5s ease-in-out infinite,sway 8.5s 1.5s ease-in-out infinite;transform:rotate(13deg);"></div>
 
 <!-- HIDDEN DOOR: the lit door at vanishing point -->
-<div class="hidden-door" data-next="page4" style="left:47%;top:47%;width:82px;height:110px;background:transparent;"></div>
+<div class="hidden-door" data-next="page4" style="left:47%;top:47%;width:82px;height:110px;background:transparent;" tabindex="0"></div>
 <div class="door-label" style="left:45.5%;top:60%;">approach the judgment →</div>
 
 <div class="excerpt" style="left:4%;bottom:6%;">
-  <div class="quote">"Someone must have been telling lies about Josef K., for without having done anything wrong he was arrested one fine morning."</div>
+  <div class="quote">“Someone must have been telling lies about Josef K., for without having done anything wrong he was arrested one fine morning.”</div>
   <div class="cite">Der Process · 1925</div>
 </div>
 <div class="page-stamp">III / VIII</div>
@@ -815,10 +894,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 <circle cx="1400" cy="780" r="38" fill="#b85040" opacity=".16"/>
 </svg>
 
-<div class="hidden-door" data-next="page5" style="left:47%;top:56%;width:110px;height:60px;background:transparent;"></div>
+<div class="hidden-door" data-next="page5" style="left:47%;top:56%;width:110px;height:60px;background:transparent;" tabindex="0"></div>
 <div class="door-label" style="left:45%;top:65%;">read the verdict in blood →</div>
 <div class="excerpt" style="left:4%;top:14%;">
-  <div class="quote">"'It's a peculiar apparatus,' said the Officer to the Traveller, gazing with a certain admiration at the device, which after all he knew well."</div>
+  <div class="quote">“‘It’s a peculiar apparatus,’ said the Officer to the Traveller, gazing with a certain admiration at the device, which after all he knew well.”</div>
   <div class="cite">In der Strafkolonie · 1919</div>
 </div>
 <div class="page-stamp">IV / VIII</div>
@@ -888,10 +967,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   <text x="0" y="40" text-anchor="middle" font-family="Cormorant Garamond,serif" font-style="italic" font-size="13" fill="#5a4030">— still fasting —</text>
 </g>
 </svg>
-<div class="hidden-door" data-next="page6" style="left:49.5%;top:70%;width:50px;height:50px;background:transparent;"></div>
+<div class="hidden-door" data-next="page6" style="left:49.5%;top:70%;width:50px;height:50px;background:transparent;" tabindex="0"></div>
 <div class="door-label" style="left:47%;top:78%;">unlatch the cage →</div>
 <div class="excerpt" style="right:6%;top:16%;text-align:right;">
-  <div class="quote">"I always wanted you to admire my fasting... I couldn't find the food I liked. If I had found it, believe me, I would have eaten to my heart's content."</div>
+  <div class="quote">“I always wanted you to admire my fasting… I couldn’t find the food I liked. If I had found it, believe me, I would have eaten to my heart’s content.”</div>
   <div class="cite">Ein Hungerkünstler · 1922</div>
 </div>
 <div class="page-stamp">V / VIII</div>
@@ -959,10 +1038,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   <div class="ripple" style="animation-delay:1.3s"></div>
   <div class="ripple" style="animation-delay:2.6s"></div>
 </div>
-<div class="hidden-door" data-next="page7" style="left:49%;top:52%;width:36px;height:90px;background:transparent;"></div>
+<div class="hidden-door" data-next="page7" style="left:49%;top:52%;width:36px;height:90px;background:transparent;" tabindex="0"></div>
 <div class="door-label" style="left:46%;top:64%;">let go of the railing →</div>
 <div class="excerpt" style="left:4%;top:14%;">
-  <div class="quote">"'Dear parents,' he called, 'I have always loved you, all the same'... 'I sentence you now to death by drowning!'"</div>
+  <div class="quote">“‘Dear parents,’ he called, ‘I have always loved you, all the same’… ‘I sentence you now to death by drowning!’”</div>
   <div class="cite">Das Urteil · 1913</div>
 </div>
 <div class="page-stamp">VI / VIII</div>
@@ -1034,10 +1113,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   <path d="M720 735 Q920 715 1120 695 T1380 595"/>
 </g>
 </svg>
-<div class="hidden-door" data-next="page8" style="left:84.5%;top:64%;width:70px;height:50px;background:transparent;"></div>
+<div class="hidden-door" data-next="page8" style="left:84.5%;top:64%;width:70px;height:50px;background:transparent;" tabindex="0"></div>
 <div class="door-label" style="left:80%;top:73%;">enter the pig sty →</div>
 <div class="excerpt" style="left:4%;bottom:6%;">
-  <div class="quote">"Naked, exposed to the frost of this most unhappy of ages, with an earthly vehicle, unearthly horses, old man that I am, I wander astray."</div>
+  <div class="quote">“Naked, exposed to the frost of this most unhappy of ages, with an earthly vehicle, unearthly horses, old man that I am, I wander astray.”</div>
   <div class="cite">Ein Landarzt · 1919</div>
 </div>
 <div class="page-stamp">VII / VIII</div>
@@ -1118,10 +1197,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   <text x="800" y="630" text-anchor="middle">— Burgplatz —</text>
 </g>
 </svg>
-<div class="hidden-door" data-next="ending" style="left:47%;top:50%;width:110px;height:110px;background:transparent;border-radius:50%;"></div>
+<div class="hidden-door" data-next="ending" style="left:47%;top:50%;width:110px;height:110px;background:transparent;border-radius:50%;" tabindex="0"></div>
 <div class="door-label" style="left:44%;top:64%;">descend into the keep →</div>
 <div class="excerpt" style="right:6%;top:14%;text-align:right;">
-  <div class="quote">"I have completed the construction of my burrow and it seems to be successful... But the thing is not yet quite finished. Even now I am not yet entirely without anxiety."</div>
+  <div class="quote">“I have completed the construction of my burrow and it seems to be successful… But the thing is not yet quite finished. Even now I am not yet entirely without anxiety.”</div>
   <div class="cite">Der Bau · 1923</div>
 </div>
 <div class="page-stamp">VIII / VIII</div>
@@ -1130,13 +1209,25 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 <!-- ═══════════════════════════════════════════════════ ENDING -->
 <div class="page" id="ending">
 <div class="frame">
-  <div class="end-text">"From a certain point onward,<br/>there is no longer any turning back.<br/>That is the point that must be reached."</div>
+  <div class="end-text">“From a certain point onward,<br/>there is no longer any turning back.<br/>That is the point that must be reached.”</div>
   <div class="end-sub">— Aphorism 5</div>
   <button class="restart" id="restartBtn">return to the gate</button>
 </div>
 </div>
 
 <script>
+// ─── MOTION & TOKEN SETUP ───
+const motionOK = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function getToken(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+const C = {
+  paper:  getToken('--paper'),
+  text:   getToken('--text'),
+  rust:   getToken('--rust-bright'),
+  amber:  getToken('--amber'),
+};
+
 // ─── CURSOR ───
 const cursor = document.getElementById('cursor');
 document.addEventListener('mousemove', e => {
@@ -1210,6 +1301,7 @@ let mouse = { x: window.innerWidth/2, y: window.innerHeight/2 };
 document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
 
 function setScene(id) {
+  if (motionOK) {
   particles = [];
   if (id === 'cover')  spawnDust(80);
   if (id === 'page1')  spawnSnow(150);   // Castle — snow
@@ -1221,6 +1313,7 @@ function setScene(id) {
   if (id === 'page7')  spawnSnow(165);
   if (id === 'page8')  spawnGlimmer(60);
   if (id === 'ending') spawnDust(50);
+  }
 }
 
 function spawnDust(n) {
@@ -1246,6 +1339,7 @@ function spawnGlimmer(n) {
 }
 
 function tick() {
+  if (!motionOK) { ctx.clearRect(0, 0, cvs.width, cvs.height); requestAnimationFrame(tick); return; }
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   for (const p of particles) {
     const dx = p.x - mouse.x, dy = p.y - mouse.y;
@@ -1262,12 +1356,12 @@ function tick() {
     if (p.y > cvs.height+80) p.y = -80;
     ctx.globalAlpha = p.a;
     if (p.type==='dust'||p.type==='snow') {
-      ctx.fillStyle = '#d4c5a0';
+      ctx.fillStyle = C.text;
       ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
     } else if (p.type==='paper') {
       ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
-      ctx.fillStyle='#c9b896'; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
-      ctx.strokeStyle='#0a0608'; ctx.lineWidth=.3;
+      ctx.fillStyle = C.paper; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.strokeStyle = C.text; ctx.lineWidth=.3;
       for (let i=-p.h/2+4;i<p.h/2;i+=4) { ctx.beginPath(); ctx.moveTo(-p.w/2+2,i); ctx.lineTo(p.w/2-2,i); ctx.stroke(); }
       ctx.restore(); p.rot+=p.vr;
     } else if (p.type==='spark') {
@@ -1276,7 +1370,7 @@ function tick() {
       if (p.y < -10) { p.y=cvs.height+10; p.x=Math.random()*cvs.width; }
     } else if (p.type==='straw') {
       ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.angle);
-      ctx.strokeStyle='#8a7a5c'; ctx.lineWidth=.8;
+      ctx.strokeStyle = C.paper; ctx.lineWidth=.8;
       ctx.beginPath(); ctx.moveTo(-p.len/2,0); ctx.lineTo(p.len/2,0); ctx.stroke();
       ctx.restore(); p.angle+=p.vr;
     } else if (p.type==='mist') {
@@ -1286,7 +1380,7 @@ function tick() {
     } else if (p.type==='glim') {
       p.phase+=.05;
       ctx.globalAlpha=p.a*(.5+.5*Math.sin(p.phase));
-      ctx.fillStyle='#b85040';
+      ctx.fillStyle = C.rust;
       ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
     }
   }
