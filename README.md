@@ -1,36 +1,61 @@
-# K. — A Labyrinth in Eight Frames
+# The Unfinished Archive
 
-An interactive tribute to Franz Kafka (1883–1924).
+An interactive night archive created in memory of Franz Kafka. Seven works are
+presented as clothbound volumes that can be browsed, withdrawn, rotated, and opened
+inside a Three.js scene.
 
----
+## Run locally
 
-Kafka achieved what the Chinese classical tradition calls **三不朽** — the Three Immortalities.
+```bash
+npm install
+npm run dev
+```
 
-**立德 · Virtue.**
-He was kind, upright, deeply compassionate — extraordinarily easy to love. His goodness was not performance; it was simply who he was.
+Create and preview a production build:
 
-**立功 · Achievement.**
-His work cast a long shadow forward, shaping literary movements that came long after him: existentialism, absurdism, postmodernism, magical realism. Entire traditions bear his fingerprints without knowing it.
+```bash
+npm run build
+npm run preview
+```
 
-**立言 · Words.**
-He left behind writings of immense literary value, works whose interpretive space is nearly infinite. Readers a century later still find new rooms inside them.
+## Interactions
 
-Three immortalities. Kafka is an immortal.
+- Use the mouse wheel, arrow keys, numbered markers, or a drag gesture to move
+  through the archive.
+- Select the active book or choose **Withdraw this volume** to enter reading mode.
+- Choose **Refuse the fire** to preserve a volume. Progress is stored locally in
+  the browser.
+- Press `Esc` to return to the shelf.
 
----
+## Design
 
-His sincerity and purity were not directed toward any god or doctrine, but toward the light he carried inside himself.
+The project borrows the spatial grammar of an interactive bookshelf while taking
+an independent visual direction: black lacquer, archival paper, brass tooling, and
+the red ink of an official refusal. Covers, cloth, paper, dust, and lighting are all
+generated in the browser; no third-party image assets are used.
 
-He was extraordinarily self-disciplined, held himself to impossible standards, and was sensitive enough to notice every crack in his own character before anyone else could. Though he possessed rare genius and something close to a saint's temperament, he never stopped doubting himself.
+Biographical dates follow the public Franz Kafka Museum timeline. Work descriptions
+and catalogue questions are original curatorial text written for this exhibition.
 
-There is a Chinese saying: *论心，世上无完人* — judge by intent, and there are no perfect people in the world. But Kafka insisted on judging his own heart anyway. He felt there was something dirty inside him. He denied himself. He burned his manuscripts. He asked a friend to destroy everything he left behind.
+## Why this memorial exists
 
-The friend did not.
+Kafka achieved what the Chinese classical tradition calls **三不朽**, the Three
+Immortalities.
 
+**Virtue.** He was kind, upright, deeply compassionate, and extraordinarily easy to
+love. His goodness was not a performance; it was simply who he was.
+
+**Achievement.** His work cast a long shadow forward, shaping literary movements
+that came long after him: existentialism, absurdism, postmodernism, and magical
+realism. Entire traditions bear his fingerprints without knowing it.
+
+**Words.** He left behind writing of immense literary value, works whose
+interpretive space is nearly infinite. Readers a century later still find new rooms
+inside them.
+
+Kafka asked a friend to destroy everything he left behind. The friend did not.
 And so we still have him.
 
----
+This archive is a small act of remembrance.
 
-*This page is a small act of remembrance.*
-
-→ **[Open the Labyrinth](https://sissifeng.github.io/for-kafka/)**
+→ **[Open The Unfinished Archive](https://sissifeng.github.io/for-kafka/)**
