@@ -17,9 +17,11 @@ const canvas = document.querySelector("#archive-canvas");
 const loadingScreen = document.querySelector("#loading-screen");
 const detailPanel = document.querySelector("#detail-panel");
 const indexPanel = document.querySelector("#index-panel");
+const readingListPanel = document.querySelector("#reading-list-panel");
 const toast = document.querySelector("#toast");
 const volumeTrack = document.querySelector("#volume-track");
 const indexList = document.querySelector("#index-list");
+const readingListItems = document.querySelector("#reading-list-items");
 const collectionSwitcher = document.querySelector("#collection-switcher");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -46,8 +48,12 @@ const ui = {
   detailThemes: document.querySelector("#detail-themes"),
   detailCopy: document.querySelector("#detail-copy"),
   discussionList: document.querySelector("#discussion-list"),
-  sourceList: document.querySelector("#source-list"),
   detailQuestion: document.querySelector("#detail-question"),
+  readingQuickAdd: document.querySelector("#reading-quick-add"),
+  readingListCount: document.querySelector("#reading-list-count"),
+  readingLedgerTotal: document.querySelector("#reading-ledger-total"),
+  readingListEmpty: document.querySelector("#reading-list-empty"),
+  readingListForm: document.querySelector("#reading-list-form"),
   preserveButton: document.querySelector("#preserve-button"),
   preservedTotal: document.querySelector("#preserved-total"),
   indexKicker: document.querySelector("#index-kicker"),
@@ -72,18 +78,36 @@ function readPreserved() {
   }
 }
 
+function readReadingList() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("unfinished-archive-reading-list") || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(
+      (entry) =>
+        entry &&
+        typeof entry.id === "string" &&
+        typeof entry.title === "string" &&
+        entry.title.trim(),
+    );
+  } catch {
+    return [];
+  }
+}
+
 const state = {
   collection: 0,
   active: 0,
   lastActive: collections.map(() => 0),
   detailOpen: false,
   indexOpen: false,
+  readingOpen: false,
   hovered: -1,
   pointer: new THREE.Vector2(2, 2),
   pointerSmooth: new THREE.Vector2(),
   dragStart: null,
   lastWheel: 0,
   preserved: readPreserved(),
+  readingList: readReadingList(),
   glowTarget: new THREE.Color(collections[0].glow),
 };
 
@@ -536,6 +560,7 @@ function setCollection(index) {
   if (next === state.collection) return;
   if (state.detailOpen) closeDetail(false);
   if (state.indexOpen) closeIndex(false);
+  if (state.readingOpen) closeReadingList(false);
   state.lastActive[state.collection] = state.active;
   state.collection = next;
   state.active = state.lastActive[next];
@@ -583,21 +608,12 @@ function fillDetail(volume) {
     )
     .join("");
   ui.detailQuestion.textContent = volume.question;
-  ui.sourceList.innerHTML = volume.sources
-    .map(
-      (source) => `
-        <a href="${source.url}" target="_blank" rel="noopener noreferrer">
-          <span>${source.type}</span>
-          <strong>${source.label}</strong>
-          <i aria-hidden="true">↗</i>
-        </a>
-      `,
-    )
-    .join("");
+  updateReadingQuickAdd(volume);
 }
 
 function openDetail() {
   if (state.indexOpen) closeIndex(false);
+  if (state.readingOpen) closeReadingList(false);
   state.detailOpen = true;
   const volume = currentVolume();
   fillDetail(volume);
@@ -621,6 +637,7 @@ function closeDetail(returnFocus = true) {
 
 function openIndex() {
   if (state.detailOpen) closeDetail(false);
+  if (state.readingOpen) closeReadingList(false);
   state.indexOpen = true;
   indexPanel.classList.add("is-open");
   indexPanel.setAttribute("aria-hidden", "false");
@@ -634,6 +651,162 @@ function closeIndex(returnFocus = true) {
   if (returnFocus) document.querySelector("#index-trigger").focus({ preventScroll: true });
 }
 
+function makeReadingId() {
+  return globalThis.crypto?.randomUUID?.() ?? `reading-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function persistReadingList() {
+  localStorage.setItem(
+    "unfinished-archive-reading-list",
+    JSON.stringify(state.readingList),
+  );
+}
+
+function showToast(kicker, message) {
+  document.querySelector("#toast-kicker").textContent = kicker;
+  document.querySelector("#toast-message").textContent = message;
+  toast.classList.add("is-visible");
+  window.clearTimeout(showToast.timer);
+  showToast.timer = window.setTimeout(() => toast.classList.remove("is-visible"), 2800);
+}
+
+function updateReadingQuickAdd(volume = currentVolume()) {
+  const filed = state.readingList.some((entry) => entry.catalogId === volume.id);
+  ui.readingQuickAdd.classList.toggle("is-filed", filed);
+  ui.readingQuickAdd.disabled = filed;
+  ui.readingQuickAdd.querySelector("span").textContent = filed
+    ? "ON MY READING LIST"
+    : "MARK AS READ · ADD TO MY LIST";
+  ui.readingQuickAdd.querySelector("i").textContent = filed ? "✓" : "+";
+}
+
+function renderReadingList() {
+  readingListItems.replaceChildren();
+  const total = state.readingList.length;
+  const paddedTotal = String(total).padStart(2, "0");
+  ui.readingListCount.textContent = paddedTotal;
+  ui.readingLedgerTotal.textContent = `${paddedTotal} ${total === 1 ? "ENTRY" : "ENTRIES"}`;
+  ui.readingListEmpty.hidden = total > 0;
+
+  state.readingList.forEach((entry, index) => {
+    const item = document.createElement("li");
+    item.className = "reading-card";
+
+    const number = document.createElement("span");
+    number.className = "reading-card__number";
+    number.textContent = String(index + 1).padStart(2, "0");
+
+    const copy = document.createElement("div");
+    copy.className = "reading-card__copy";
+    const title = document.createElement("h4");
+    title.textContent = entry.title;
+    copy.appendChild(title);
+
+    const details = [entry.author, entry.year].filter(Boolean);
+    if (details.length) {
+      const byline = document.createElement("p");
+      byline.className = "reading-card__byline";
+      byline.textContent = details.join(" · ");
+      copy.appendChild(byline);
+    }
+
+    if (entry.note) {
+      const note = document.createElement("p");
+      note.className = "reading-card__note";
+      note.textContent = entry.note;
+      copy.appendChild(note);
+    }
+
+    const filed = document.createElement("span");
+    filed.className = "reading-card__filed";
+    const addedAt = new Date(entry.addedAt);
+    filed.textContent = Number.isNaN(addedAt.valueOf())
+      ? "FILED"
+      : `FILED ${new Intl.DateTimeFormat("en", { month: "short", day: "2-digit", year: "numeric" }).format(addedAt).toUpperCase()}`;
+    copy.appendChild(filed);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "reading-card__remove";
+    remove.textContent = "REMOVE";
+    remove.setAttribute("aria-label", `Remove ${entry.title} from my reading list`);
+    remove.addEventListener("click", () => removeReadingEntry(entry.id));
+
+    item.append(number, copy, remove);
+    readingListItems.appendChild(item);
+  });
+
+  updateReadingQuickAdd();
+}
+
+function addReadingEntry(entry) {
+  state.readingList.unshift({
+    id: makeReadingId(),
+    addedAt: new Date().toISOString(),
+    ...entry,
+  });
+  persistReadingList();
+  renderReadingList();
+}
+
+function addCurrentVolumeToReadingList() {
+  const volume = currentVolume();
+  if (state.readingList.some((entry) => entry.catalogId === volume.id)) {
+    showToast("ALREADY FILED", `${volume.title} is already on your reading list.`);
+    return;
+  }
+  addReadingEntry({
+    catalogId: volume.id,
+    title: volume.title,
+    author: volume.author,
+    year: String(new Date().getFullYear()),
+    note: "",
+  });
+  showToast("READING CARD FILED", `${volume.title} was added to your personal ledger.`);
+}
+
+function removeReadingEntry(id) {
+  const entry = state.readingList.find((item) => item.id === id);
+  if (!entry) return;
+  state.readingList = state.readingList.filter((item) => item.id !== id);
+  persistReadingList();
+  renderReadingList();
+  showToast("CARD REMOVED", `${entry.title} was removed from your reading list.`);
+}
+
+function handleReadingSubmit(event) {
+  event.preventDefault();
+  const data = new FormData(ui.readingListForm);
+  const title = String(data.get("title") || "").trim();
+  if (!title) return;
+  addReadingEntry({
+    title,
+    author: String(data.get("author") || "").trim(),
+    year: String(data.get("year") || "").trim(),
+    note: String(data.get("note") || "").trim(),
+  });
+  ui.readingListForm.reset();
+  document.querySelector("#reading-title").focus({ preventScroll: true });
+  showToast("READING CARD FILED", `${title} was added to your personal ledger.`);
+}
+
+function openReadingList() {
+  if (state.detailOpen) closeDetail(false);
+  if (state.indexOpen) closeIndex(false);
+  state.readingOpen = true;
+  renderReadingList();
+  readingListPanel.classList.add("is-open");
+  readingListPanel.setAttribute("aria-hidden", "false");
+  document.querySelector("#close-reading-list").focus({ preventScroll: true });
+}
+
+function closeReadingList(returnFocus = true) {
+  state.readingOpen = false;
+  readingListPanel.classList.remove("is-open");
+  readingListPanel.setAttribute("aria-hidden", "true");
+  if (returnFocus) document.querySelector("#reading-list-trigger").focus({ preventScroll: true });
+}
+
 function preserveVolume() {
   const volume = currentVolume();
   state.preserved.add(volume.id);
@@ -645,9 +818,7 @@ function preserveVolume() {
   ui.preserveButton.querySelector(".preserve-button__label").textContent =
     "THIS VOLUME HAS BEEN PRESERVED";
   updatePreservedCount();
-  toast.classList.add("is-visible");
-  window.clearTimeout(preserveVolume.toastTimer);
-  preserveVolume.toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2800);
+  showToast("ORDER REFUSED", "This volume will continue to exist.");
   accentLight.intensity = 55;
 }
 
@@ -817,11 +988,13 @@ canvas.addEventListener("pointermove", (event) => {
 });
 
 canvas.addEventListener("pointerdown", (event) => {
+  if (state.indexOpen || state.readingOpen) return;
   state.dragStart = { x: event.clientX, y: event.clientY };
   canvas.setPointerCapture(event.pointerId);
 });
 
 canvas.addEventListener("pointerup", (event) => {
+  if (state.indexOpen || state.readingOpen) return;
   if (!state.dragStart) return;
   const dx = event.clientX - state.dragStart.x;
   const dy = event.clientY - state.dragStart.y;
@@ -839,7 +1012,7 @@ canvas.addEventListener("pointerup", (event) => {
 canvas.addEventListener(
   "wheel",
   (event) => {
-    if (state.detailOpen || state.indexOpen) return;
+    if (state.detailOpen || state.indexOpen || state.readingOpen) return;
     event.preventDefault();
     const now = performance.now();
     if (now - state.lastWheel < 430 || Math.abs(event.deltaY) < 4) return;
@@ -859,8 +1032,9 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     if (state.detailOpen) closeDetail();
     else if (state.indexOpen) closeIndex();
+    else if (state.readingOpen) closeReadingList();
   }
-  if (state.detailOpen || state.indexOpen) return;
+  if (state.detailOpen || state.indexOpen || state.readingOpen) return;
   if (event.key === "ArrowRight") setActive(state.active + 1);
   if (event.key === "ArrowLeft") setActive(state.active - 1);
   if (event.key === "ArrowDown" || event.key === "]") setCollection(state.collection + 1);
@@ -881,6 +1055,10 @@ document.querySelector("#inspect-button").addEventListener("click", openDetail);
 document.querySelector("#close-detail").addEventListener("click", () => closeDetail());
 document.querySelector("#index-trigger").addEventListener("click", openIndex);
 document.querySelector("#close-index").addEventListener("click", () => closeIndex());
+document.querySelector("#reading-list-trigger").addEventListener("click", openReadingList);
+document.querySelector("#close-reading-list").addEventListener("click", () => closeReadingList());
+document.querySelector("#reading-quick-add").addEventListener("click", addCurrentVolumeToReadingList);
+document.querySelector("#reading-list-form").addEventListener("submit", handleReadingSubmit);
 document.querySelector("#preserve-button").addEventListener("click", preserveVolume);
 document.querySelector("#home-button").addEventListener("click", () => setActive(0));
 
@@ -888,6 +1066,7 @@ setupCollectionSwitcher();
 rebuildShelfUI();
 updateCollectionUI();
 updateUI(true);
+renderReadingList();
 
 window.__unfinishedArchive = {
   collections: collections.map((collection) => ({
@@ -898,11 +1077,14 @@ window.__unfinishedArchive = {
   setCollection,
   setActive,
   openDetail,
+  openReadingList,
   getState: () => ({
     collection: state.collection,
     active: state.active,
     detailOpen: state.detailOpen,
     indexOpen: state.indexOpen,
+    readingOpen: state.readingOpen,
+    readingList: state.readingList.map((entry) => ({ ...entry })),
   }),
 };
 

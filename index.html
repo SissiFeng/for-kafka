@@ -34,6 +34,9 @@
         <div class="topbar__meta" aria-label="Exhibition information">
           <span>PRAGUE / AFTERLIFE</span>
           <span class="live-dot">22 VOLUMES OPEN</span>
+          <button class="reading-list-trigger" id="reading-list-trigger" type="button">
+            MY READING LIST <strong id="reading-list-count">00</strong>
+          </button>
           <button class="index-trigger" id="index-trigger" type="button">
             INDEX <span>↗</span>
           </button>
@@ -121,22 +124,15 @@
               <p id="detail-question"></p>
             </div>
 
-            <section class="source-drawer" aria-labelledby="source-title">
-              <div class="section-heading">
-                <span>OPEN THE ORIGINAL DISCUSSIONS</span>
-                <h3 id="source-title">Reader sources</h3>
-              </div>
-              <div class="source-list" id="source-list"></div>
-            </section>
+            <button class="reading-quick-add" id="reading-quick-add" type="button">
+              <span>MARK AS READ · ADD TO MY LIST</span>
+              <i aria-hidden="true">+</i>
+            </button>
 
             <button class="preserve-button" id="preserve-button" type="button">
               <span class="preserve-button__label">REFUSE THE FIRE. PRESERVE THIS VOLUME.</span>
               <span class="preserve-button__mark" aria-hidden="true">KEPT</span>
             </button>
-            <p class="source-note">
-              Community notes are original, non-quoted syntheses of linked Reddit and Goodreads
-              discussions. Interpretations are presented as debate, not consensus.
-            </p>
           </div>
         </aside>
 
@@ -156,9 +152,70 @@
           </footer>
         </aside>
 
+        <aside class="reading-list-panel" id="reading-list-panel" aria-hidden="true">
+          <div class="reading-list-panel__header">
+            <div>
+              <span>PRIVATE CARD CATALOGUE</span>
+              <h2>My Reading List</h2>
+              <p>A growing record of books you have finished, kept privately in this browser.</p>
+            </div>
+            <button id="close-reading-list" type="button" aria-label="Close reading list">×</button>
+          </div>
+
+          <div class="reading-list-panel__scroll">
+            <form class="reading-form" id="reading-list-form">
+              <div class="reading-form__heading">
+                <span>NEW READING CARD</span>
+                <strong>File another book</strong>
+              </div>
+              <label class="reading-form__title">
+                <span>TITLE *</span>
+                <input id="reading-title" name="title" type="text" maxlength="120" required />
+              </label>
+              <label>
+                <span>AUTHOR</span>
+                <input id="reading-author" name="author" type="text" maxlength="100" />
+              </label>
+              <label>
+                <span>YEAR READ</span>
+                <input
+                  id="reading-year"
+                  name="year"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  placeholder="2026"
+                />
+              </label>
+              <label class="reading-form__note">
+                <span>NOTE / MEMORY</span>
+                <textarea id="reading-note" name="note" maxlength="500" rows="3"></textarea>
+              </label>
+              <button class="reading-form__submit" type="submit">
+                <span>FILE BOOK AS READ</span>
+                <i aria-hidden="true">+</i>
+              </button>
+            </form>
+
+            <section class="reading-ledger" aria-labelledby="reading-ledger-title">
+              <div class="reading-ledger__heading">
+                <div>
+                  <span>PERSONAL LEDGER</span>
+                  <h3 id="reading-ledger-title">Books read</h3>
+                </div>
+                <strong id="reading-ledger-total">00 ENTRIES</strong>
+              </div>
+              <p class="reading-ledger__empty" id="reading-list-empty">
+                No cards filed yet. Add a book above or mark a volume from either shelf as read.
+              </p>
+              <ol id="reading-list-items"></ol>
+            </section>
+          </div>
+        </aside>
+
         <div class="toast" id="toast" role="status" aria-live="polite">
-          <span>ORDER REFUSED</span>
-          <strong>This volume will continue to exist.</strong>
+          <span id="toast-kicker">ORDER REFUSED</span>
+          <strong id="toast-message">This volume will continue to exist.</strong>
         </div>
       </main>
 

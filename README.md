@@ -29,7 +29,10 @@ npm run preview
   three-dimensional space. `↑` / `↓` and `[` / `]` also switch shelves.
 - Select the active book or choose **Withdraw this volume** to enter reading mode.
 - Open each volume for an extended curatorial note, thematic index, two reader
-  marginalia cards, a catalogue question, and direct discussion sources.
+  marginalia cards, and a catalogue question.
+- Open **My Reading List** to keep a private ledger of books you have finished.
+  Add any title manually, attach an author, year, and note, or file a volume
+  directly from its archive page. The list remains in local browser storage.
 - Choose **Refuse the fire** to preserve a volume. Progress is stored locally in
   the browser.
 - Press `Esc` to return to the shelf.
@@ -41,9 +44,10 @@ an independent visual direction: black lacquer, archival paper, brass tooling, a
 the red ink of an official refusal. Covers, cloth, paper, dust, and lighting are all
 generated in the browser; no third-party image assets are used.
 
-The community marginalia is original, non-quoted synthesis of linked Goodreads and
-Reddit discussions. Contrasting interpretations are preserved as disagreements
-rather than flattened into a single consensus.
+The community marginalia is original, non-quoted synthesis of Goodreads and Reddit
+discussions. Contrasting interpretations are preserved as disagreements rather
+than flattened into a single consensus; research links remain in the content data
+but are intentionally not displayed in the reading experience.
 
 ## Why this memorial exists
 
