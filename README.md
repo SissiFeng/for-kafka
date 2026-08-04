@@ -1,8 +1,11 @@
 # The Unfinished Archive
 
-An interactive night archive created in memory of Franz Kafka. Seven works are
-presented as clothbound volumes that can be browsed, withdrawn, rotated, and opened
-inside a Three.js scene.
+An interactive night archive created in memory of Franz Kafka. Twenty-two works
+are presented as clothbound volumes across two parallel Three.js shelves:
+
+- **The Unfinished Shelf** — twelve novels, stories, letters, and notebooks by Kafka.
+- **Strange New Worlds** — ten contemporary books that continue his questions about
+  work, bodies, authority, artificial minds, and impossible rooms.
 
 ## Run locally
 
@@ -22,7 +25,11 @@ npm run preview
 
 - Use the mouse wheel, arrow keys, numbered markers, or a drag gesture to move
   through the archive.
+- Switch between **Kafka** and **After Kafka** to move the complete shelf through
+  three-dimensional space. `↑` / `↓` and `[` / `]` also switch shelves.
 - Select the active book or choose **Withdraw this volume** to enter reading mode.
+- Open each volume for an extended curatorial note, thematic index, two reader
+  marginalia cards, a catalogue question, and direct discussion sources.
 - Choose **Refuse the fire** to preserve a volume. Progress is stored locally in
   the browser.
 - Press `Esc` to return to the shelf.
@@ -34,8 +41,9 @@ an independent visual direction: black lacquer, archival paper, brass tooling, a
 the red ink of an official refusal. Covers, cloth, paper, dust, and lighting are all
 generated in the browser; no third-party image assets are used.
 
-Biographical dates follow the public Franz Kafka Museum timeline. Work descriptions
-and catalogue questions are original curatorial text written for this exhibition.
+The community marginalia is original, non-quoted synthesis of linked Goodreads and
+Reddit discussions. Contrasting interpretations are preserved as disagreements
+rather than flattened into a single consensus.
 
 ## Why this memorial exists
 

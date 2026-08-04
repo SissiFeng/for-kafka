@@ -5,50 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="The Unfinished Archive: an interactive Three.js memorial to Franz Kafka."
+      content="The Unfinished Archive: an interactive Three.js memorial to Franz Kafka and a parallel shelf of contemporary literature."
     />
     <meta name="theme-color" content="#0b0b0a" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>The Unfinished Archive · Franz Kafka</title>
+    <title>The Unfinished Archive · Kafka & After</title>
   </head>
   <body>
     <a class="skip-link" href="#archive-main">Skip to the archive</a>
 
     <div class="experience" id="experience">
-      <canvas id="archive-canvas" aria-label="An interactive three-dimensional shelf of seven Kafka volumes"></canvas>
+      <canvas
+        id="archive-canvas"
+        aria-label="An interactive three-dimensional archive with two shelves and twenty-two books"
+      ></canvas>
       <div class="atmosphere" aria-hidden="true"></div>
       <div class="grain" aria-hidden="true"></div>
 
       <header class="topbar">
         <button class="wordmark" id="home-button" type="button" aria-label="Return to the first volume">
-          <span class="wordmark__k">K</span>
+          <span class="wordmark__k" id="collection-mark">K</span>
           <span>
             <strong>THE UNFINISHED ARCHIVE</strong>
-            <small>FRANZ KAFKA · 1883—1924</small>
+            <small id="collection-subtitle">FRANZ KAFKA · PRAGUE · 1883—1924</small>
           </span>
         </button>
 
         <div class="topbar__meta" aria-label="Exhibition information">
-          <span>PRAGUE / NIGHT</span>
-          <span class="live-dot">ARCHIVE OPEN</span>
+          <span>PRAGUE / AFTERLIFE</span>
+          <span class="live-dot">22 VOLUMES OPEN</span>
           <button class="index-trigger" id="index-trigger" type="button">
             INDEX <span>↗</span>
           </button>
         </div>
       </header>
 
+      <nav class="collection-switcher" id="collection-switcher" aria-label="Choose a parallel shelf"></nav>
+
       <main id="archive-main">
         <section class="hero" aria-live="polite">
           <p class="hero__eyebrow">
-            <span id="active-number">ARCHIVE 01</span>
+            <span id="active-number">KAFKA 01</span>
             <span class="hero__rule"></span>
             <span id="active-year">1912 / 1915</span>
           </p>
           <h1 id="active-title">The Metamorphosis</h1>
           <p class="hero__original" id="active-original">Die Verwandlung</p>
+          <p class="hero__author" id="active-author">FRANZ KAFKA</p>
           <p class="hero__summary" id="active-summary">
-            He wakes; the world offers no explanation. Perhaps it is not his body that changes,
-            but the terms on which others will see him.
+            Gregor changes once. Everyone around him keeps changing until care, work, and kinship
+            have acquired a new price.
           </p>
           <button class="inspect-button" id="inspect-button" type="button">
             <span>WITHDRAW THIS VOLUME</span>
@@ -57,18 +63,18 @@
         </section>
 
         <div class="century" aria-hidden="true">
-          <span>19</span>
+          <span id="era-start">19</span>
           <i></i>
-          <span>24</span>
+          <span id="era-end">24</span>
         </div>
 
         <section class="shelf-nav" aria-label="Volume navigation">
           <button class="arrow-button" id="prev-button" type="button" aria-label="Previous volume">←</button>
           <div class="shelf-nav__center">
-            <div class="volume-track" id="volume-track" role="tablist" aria-label="Seven archive volumes"></div>
+            <div class="volume-track" id="volume-track" role="tablist" aria-label="Volumes on the active shelf"></div>
             <p>
               <span>SCROLL / DRAG / ARROW KEYS</span>
-              <span id="active-count">01 — 07</span>
+              <span id="active-count">01 — 12</span>
             </p>
           </div>
           <button class="arrow-button" id="next-button" type="button" aria-label="Next volume">→</button>
@@ -80,9 +86,10 @@
             <span aria-hidden="true">×</span>
           </button>
           <div class="detail-panel__scroll">
-            <p class="detail-panel__kicker" id="detail-kicker">ARCHIVE 01 · NOVELLA</p>
+            <p class="detail-panel__kicker" id="detail-kicker">KAFKA 01 · NOVELLA</p>
             <h2 id="detail-title">The Metamorphosis</h2>
             <p class="detail-panel__original" id="detail-original">Die Verwandlung</p>
+            <p class="detail-panel__author" id="detail-author">Franz Kafka</p>
             <dl class="case-meta">
               <div>
                 <dt>WRITTEN / PUBLISHED</dt>
@@ -97,21 +104,38 @@
                 <dd id="detail-motif">Door / room / body</dd>
               </div>
             </dl>
-            <div class="detail-copy">
-              <p class="dropcap" id="detail-description"></p>
-              <p id="detail-note"></p>
-            </div>
+
+            <div class="theme-list" id="detail-themes" aria-label="Themes"></div>
+            <div class="detail-copy" id="detail-copy"></div>
+
+            <section class="marginalia" aria-labelledby="marginalia-title">
+              <div class="section-heading">
+                <span>READER MARGINALIA / SYNTHESIZED</span>
+                <h3 id="marginalia-title">The argument continues</h3>
+              </div>
+              <div class="marginalia__list" id="discussion-list"></div>
+            </section>
+
             <div class="evidence-slip">
               <span>CATALOGUE NOTE / QUESTION</span>
               <p id="detail-question"></p>
             </div>
+
+            <section class="source-drawer" aria-labelledby="source-title">
+              <div class="section-heading">
+                <span>OPEN THE ORIGINAL DISCUSSIONS</span>
+                <h3 id="source-title">Reader sources</h3>
+              </div>
+              <div class="source-list" id="source-list"></div>
+            </section>
+
             <button class="preserve-button" id="preserve-button" type="button">
               <span class="preserve-button__label">REFUSE THE FIRE. PRESERVE THIS VOLUME.</span>
               <span class="preserve-button__mark" aria-hidden="true">KEPT</span>
             </button>
             <p class="source-note">
-              Biographical dates follow the Franz Kafka Museum timeline. Interpretive text is
-              original to this exhibition.
+              Community notes are original, non-quoted syntheses of linked Reddit and Goodreads
+              discussions. Interpretations are presented as debate, not consensus.
             </p>
           </div>
         </aside>
@@ -119,34 +143,35 @@
         <aside class="index-panel" id="index-panel" aria-hidden="true">
           <div class="index-panel__header">
             <div>
-              <span>COMPLETE REGISTER</span>
-              <h2>Complete Archive</h2>
+              <span id="index-kicker">SHELF 01 · COMPLETE REGISTER</span>
+              <h2 id="index-title">The Unfinished Shelf</h2>
+              <p id="index-description"></p>
             </div>
             <button id="close-index" type="button" aria-label="Close index">×</button>
           </div>
           <ol id="index-list"></ol>
           <footer>
-            <span>PRESERVATION PROGRESS</span>
-            <strong id="preserved-total">00 / 07</strong>
+            <span>PRESERVED ON THIS SHELF</span>
+            <strong id="preserved-total">00 / 12</strong>
           </footer>
         </aside>
 
         <div class="toast" id="toast" role="status" aria-live="polite">
           <span>ORDER REFUSED</span>
-          <strong>This manuscript will continue to exist.</strong>
+          <strong>This volume will continue to exist.</strong>
         </div>
       </main>
 
       <footer class="site-footer">
-        <span>100+ YEARS, STILL UNRESOLVED.</span>
-        <span>A NIGHT ARCHIVE KEPT OPEN FOR READERS</span>
+        <span id="collection-footer">THE ORIGINAL CABINET · TWELVE ROOMS WITHOUT AN EXIT</span>
+        <span>TWO SHELVES · TWENTY-TWO READER ARGUMENTS</span>
       </footer>
     </div>
 
     <div class="loading-screen" id="loading-screen" aria-live="polite">
-      <div class="loading-screen__mark">K</div>
+      <div class="loading-screen__mark">K/A</div>
       <div class="loading-screen__copy">
-        <p>OPENING CABINET NO. 41</p>
+        <p>OPENING PARALLEL CABINETS</p>
         <div><i></i></div>
       </div>
     </div>

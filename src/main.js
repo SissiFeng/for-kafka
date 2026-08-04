@@ -10,7 +10,7 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/newsreader/latin-400.css";
 import "@fontsource/newsreader/latin-500.css";
 import "@fontsource/newsreader/latin-600.css";
-import { volumes } from "./data.js";
+import { collections, totalVolumes } from "./data.js";
 import "./styles.css";
 
 const canvas = document.querySelector("#archive-canvas");
@@ -20,6 +20,7 @@ const indexPanel = document.querySelector("#index-panel");
 const toast = document.querySelector("#toast");
 const volumeTrack = document.querySelector("#volume-track");
 const indexList = document.querySelector("#index-list");
+const collectionSwitcher = document.querySelector("#collection-switcher");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const ui = {
@@ -27,23 +28,54 @@ const ui = {
   year: document.querySelector("#active-year"),
   title: document.querySelector("#active-title"),
   original: document.querySelector("#active-original"),
+  author: document.querySelector("#active-author"),
   summary: document.querySelector("#active-summary"),
   count: document.querySelector("#active-count"),
+  collectionMark: document.querySelector("#collection-mark"),
+  collectionSubtitle: document.querySelector("#collection-subtitle"),
+  collectionFooter: document.querySelector("#collection-footer"),
+  eraStart: document.querySelector("#era-start"),
+  eraEnd: document.querySelector("#era-end"),
   detailKicker: document.querySelector("#detail-kicker"),
   detailTitle: document.querySelector("#detail-title"),
   detailOriginal: document.querySelector("#detail-original"),
+  detailAuthor: document.querySelector("#detail-author"),
   detailDate: document.querySelector("#detail-date"),
   detailStatus: document.querySelector("#detail-status"),
   detailMotif: document.querySelector("#detail-motif"),
-  detailDescription: document.querySelector("#detail-description"),
-  detailNote: document.querySelector("#detail-note"),
+  detailThemes: document.querySelector("#detail-themes"),
+  detailCopy: document.querySelector("#detail-copy"),
+  discussionList: document.querySelector("#discussion-list"),
+  sourceList: document.querySelector("#source-list"),
   detailQuestion: document.querySelector("#detail-question"),
   preserveButton: document.querySelector("#preserve-button"),
   preservedTotal: document.querySelector("#preserved-total"),
+  indexKicker: document.querySelector("#index-kicker"),
+  indexTitle: document.querySelector("#index-title"),
+  indexDescription: document.querySelector("#index-description"),
 };
 
+function readPreserved() {
+  try {
+    const saved =
+      JSON.parse(localStorage.getItem("unfinished-archive-preserved") || "null") ??
+      JSON.parse(localStorage.getItem("kafka-preserved") || "[]");
+    return new Set(
+      saved
+        .map((value) =>
+          typeof value === "number" ? collections[0].volumes[value]?.id : value,
+        )
+        .filter(Boolean),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
 const state = {
+  collection: 0,
   active: 0,
+  lastActive: collections.map(() => 0),
   detailOpen: false,
   indexOpen: false,
   hovered: -1,
@@ -51,8 +83,13 @@ const state = {
   pointerSmooth: new THREE.Vector2(),
   dragStart: null,
   lastWheel: 0,
-  preserved: new Set(JSON.parse(localStorage.getItem("kafka-preserved") || "[]")),
+  preserved: readPreserved(),
+  glowTarget: new THREE.Color(collections[0].glow),
 };
+
+const currentCollection = () => collections[state.collection];
+const currentVolumes = () => currentCollection().volumes;
+const currentVolume = () => currentVolumes()[state.active];
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -93,22 +130,40 @@ keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
 scene.add(keyLight, keyLight.target);
 
-const redLight = new THREE.PointLight(0x7a1717, 18, 8, 2);
-redLight.position.set(-3, -0.4, 2);
-scene.add(redLight);
+const accentLight = new THREE.PointLight(collections[0].glow, 18, 8, 2);
+accentLight.position.set(-3, -0.4, 2);
+scene.add(accentLight);
 
 const rimLight = new THREE.DirectionalLight(0x70867b, 2.2);
 rimLight.position.set(-2, 1.5, -2);
 scene.add(rimLight);
 
-function createClothTexture(volume) {
-  const textureCanvas = document.createElement("canvas");
-  textureCanvas.width = 768;
-  textureCanvas.height = 1024;
-  const ctx = textureCanvas.getContext("2d");
-  const base = volume.color;
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+  const words = text.split(" ");
+  const lines = [];
+  let line = "";
+  words.forEach((word) => {
+    const test = `${line}${word} `;
+    if (ctx.measureText(test).width > maxWidth && line && lines.length < maxLines - 1) {
+      lines.push(line.trim());
+      line = `${word} `;
+    } else {
+      line = test;
+    }
+  });
+  lines.push(line.trim());
+  const top = y - ((lines.length - 1) * lineHeight) / 2;
+  lines.forEach((item, index) => ctx.fillText(item, x, top + index * lineHeight));
+}
 
-  ctx.fillStyle = base;
+function createClothTexture(volume, collection) {
+  const textureCanvas = document.createElement("canvas");
+  textureCanvas.width = window.innerWidth < 700 ? 512 : 768;
+  textureCanvas.height = window.innerWidth < 700 ? 768 : 1024;
+  const ctx = textureCanvas.getContext("2d");
+  const scale = textureCanvas.width / 768;
+
+  ctx.fillStyle = volume.color;
   ctx.fillRect(0, 0, textureCanvas.width, textureCanvas.height);
 
   ctx.globalAlpha = 0.16;
@@ -129,52 +184,33 @@ function createClothTexture(volume) {
   ctx.globalAlpha = 1;
 
   ctx.strokeStyle = volume.foil;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(46, 46, textureCanvas.width - 92, textureCanvas.height - 92);
-  ctx.strokeRect(60, 60, textureCanvas.width - 120, textureCanvas.height - 120);
+  ctx.lineWidth = 3 * scale;
+  ctx.strokeRect(46 * scale, 46 * scale, textureCanvas.width - 92 * scale, textureCanvas.height - 92 * scale);
+  ctx.strokeRect(60 * scale, 60 * scale, textureCanvas.width - 120 * scale, textureCanvas.height - 120 * scale);
 
   ctx.fillStyle = volume.foil;
   ctx.textAlign = "center";
-  ctx.font = '500 22px "Times New Roman"';
-  ctx.letterSpacing = "6px";
-  ctx.fillText(`ARCHIVE ${volume.number}`, 384, 135);
+  ctx.font = `500 ${22 * scale}px "Times New Roman"`;
+  ctx.fillText(`${collection.shortTitle} · ${volume.number}`, 384 * scale, 135 * scale);
 
-  ctx.font = 'italic 48px "Times New Roman"';
-  wrapText(ctx, volume.original.toUpperCase(), 384, 420, 570, 62);
+  ctx.font = `italic ${48 * scale}px "Times New Roman"`;
+  wrapText(ctx, volume.title.toUpperCase(), 384 * scale, 410 * scale, 570 * scale, 60 * scale, 4);
 
-  ctx.font = '400 24px "Times New Roman"';
-  ctx.fillText("FRANZ KAFKA", 384, 830);
-  ctx.font = '400 17px "Courier New"';
-  ctx.fillText(volume.date, 384, 880);
+  ctx.font = `400 ${21 * scale}px "Times New Roman"`;
+  ctx.fillText(volume.author.toUpperCase(), 384 * scale, 830 * scale);
+  ctx.font = `400 ${17 * scale}px "Courier New"`;
+  ctx.fillText(volume.date, 384 * scale, 880 * scale);
 
   ctx.beginPath();
-  ctx.arc(384, 670, 40, 0, Math.PI * 2);
+  ctx.arc(384 * scale, 670 * scale, 40 * scale, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.font = 'italic 48px "Times New Roman"';
-  ctx.fillText("K", 384, 687);
+  ctx.font = `italic ${44 * scale}px "Times New Roman"`;
+  ctx.fillText(collection.mark, 384 * scale, 686 * scale);
 
   const texture = new THREE.CanvasTexture(textureCanvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
   return texture;
-}
-
-function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = text.split(" ");
-  const lines = [];
-  let line = "";
-  words.forEach((word) => {
-    const test = `${line}${word} `;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line.trim());
-      line = `${word} `;
-    } else {
-      line = test;
-    }
-  });
-  lines.push(line.trim());
-  const top = y - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((item, index) => ctx.fillText(item, x, top + index * lineHeight));
 }
 
 function createPageTexture() {
@@ -194,20 +230,16 @@ function createPageTexture() {
 }
 
 const pageTexture = createPageTexture();
-const books = volumes.map((volume, index) => createBook(volume, index));
 
-function createBook(volume, index) {
+function createBook(volume, index, collection, shelfGroup) {
   const book = new THREE.Group();
   book.userData.index = index;
-  book.userData.velocity = new THREE.Vector3();
-  book.userData.scaleVelocity = 0;
-  book.userData.rotationVelocity = 0;
+  book.userData.id = volume.id;
 
   const width = 0.78;
   const height = 1.18 + (index % 3) * 0.06;
   const depth = 0.19 + (index % 2) * 0.025;
-
-  const clothTexture = createClothTexture(volume);
+  const clothTexture = createClothTexture(volume, collection);
   const clothMaterial = new THREE.MeshStandardMaterial({
     map: clothTexture,
     color: 0xffffff,
@@ -273,58 +305,97 @@ function createBook(volume, index) {
 
   book.userData.frontPivot = frontPivot;
   book.userData.clothMaterial = clothMaterial;
-  book.userData.baseHeight = height;
   book.userData.targetPosition = new THREE.Vector3();
   book.userData.targetScale = 1;
   book.userData.targetRotation = 0;
-  archive.add(book);
+  shelfGroup.add(book);
   return book;
 }
 
-function createShelf() {
-  const shelf = new THREE.Group();
+function createPlaque(collection) {
+  const textureCanvas = document.createElement("canvas");
+  textureCanvas.width = 1024;
+  textureCanvas.height = 160;
+  const ctx = textureCanvas.getContext("2d");
+  ctx.fillStyle = "#171411";
+  ctx.fillRect(0, 0, 1024, 160);
+  ctx.strokeStyle = collection.accent;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(8, 8, 1008, 144);
+  ctx.fillStyle = "#d8ccb2";
+  ctx.textAlign = "center";
+  ctx.font = '500 42px "Times New Roman"';
+  ctx.fillText(`${collection.number} · ${collection.title.toUpperCase()}`, 512, 92);
+  ctx.font = '400 18px "Courier New"';
+  ctx.fillStyle = "#998e79";
+  ctx.fillText(`${collection.volumes.length} VOLUMES`, 512, 126);
+  const texture = new THREE.CanvasTexture(textureCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.2, 0.34),
+    new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.62,
+      metalness: 0.08,
+    }),
+  );
+  plaque.position.set(0, -0.78, 0.76);
+  return plaque;
+}
+
+function createShelfSet(collection, collectionIndex) {
+  const group = new THREE.Group();
+  group.userData.collectionIndex = collectionIndex;
+  archive.add(group);
+
   const wood = new THREE.MeshStandardMaterial({
-    color: 0x211914,
+    color: collectionIndex === 0 ? 0x211914 : 0x151f1e,
     roughness: 0.72,
     metalness: 0.03,
   });
-  const slab = new THREE.Mesh(new RoundedBoxGeometry(8.2, 0.12, 1.35, 4, 0.035), wood);
+  const slab = new THREE.Mesh(new RoundedBoxGeometry(9.2, 0.12, 1.35, 4, 0.035), wood);
   slab.position.set(0, -0.77, -0.05);
   slab.receiveShadow = true;
-  shelf.add(slab);
+  group.add(slab);
 
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.16, 0.09), wood);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.16, 0.09), wood);
   lip.position.set(0, -0.72, 0.68);
   lip.receiveShadow = true;
-  shelf.add(lip);
+  group.add(lip);
 
   const brass = new THREE.MeshStandardMaterial({
-    color: 0x8d7042,
+    color: new THREE.Color(collection.accent).multiplyScalar(1.35),
     roughness: 0.46,
     metalness: 0.55,
   });
-  [-3.8, 3.8].forEach((x) => {
+  [-4.25, 4.25].forEach((x) => {
     const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 16), brass);
     pin.rotation.x = Math.PI / 2;
     pin.position.set(x, -0.72, 0.74);
-    shelf.add(pin);
+    group.add(pin);
   });
-  archive.add(shelf);
+  group.add(createPlaque(collection));
+
+  const books = collection.volumes.map((volume, index) =>
+    createBook(volume, index, collection, group),
+  );
+  return { group, books };
 }
+
+const shelfSets = collections.map(createShelfSet);
+const currentShelf = () => shelfSets[state.collection];
+const currentBooks = () => currentShelf().books;
 
 function createDust() {
   const count = window.innerWidth < 700 ? 260 : 620;
   const positions = new Float32Array(count * 3);
-  const sizes = new Float32Array(count);
-  for (let i = 0; i < count; i += 1) {
-    positions[i * 3] = (Math.random() - 0.5) * 13;
-    positions[i * 3 + 1] = (Math.random() - 0.5) * 7;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 7;
-    sizes[i] = Math.random();
+  for (let index = 0; index < count; index += 1) {
+    positions[index * 3] = (Math.random() - 0.5) * 13;
+    positions[index * 3 + 1] = (Math.random() - 0.5) * 7;
+    positions[index * 3 + 2] = (Math.random() - 0.5) * 7;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute("size", new THREE.BufferAttribute(sizes, 1));
   const material = new THREE.PointsMaterial({
     color: 0xd8c9ac,
     size: 0.012,
@@ -333,27 +404,49 @@ function createDust() {
     depthWrite: false,
   });
   const dust = new THREE.Points(geometry, material);
-  dust.userData.baseY = dust.position.y;
   scene.add(dust);
   return dust;
 }
 
-createShelf();
 const dust = createDust();
-
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
-const tempVector = new THREE.Vector3();
-const tabs = [];
+let tabs = [];
+let collectionTabs = [];
+let uiTimer;
 
-function setupUI() {
-  volumes.forEach((volume, index) => {
+function setupCollectionSwitcher() {
+  collections.forEach((collection, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "collection-tab";
+    button.role = "tab";
+    button.innerHTML = `
+      <span>${collection.number}</span>
+      <strong>${collection.shortTitle}</strong>
+      <small>${collection.volumes.length} VOLUMES</small>
+    `;
+    button.setAttribute("aria-label", `Open ${collection.title}`);
+    button.addEventListener("click", () => setCollection(index));
+    collectionSwitcher.appendChild(button);
+    collectionTabs.push(button);
+  });
+}
+
+function rebuildShelfUI() {
+  const collection = currentCollection();
+  volumeTrack.replaceChildren();
+  indexList.replaceChildren();
+  tabs = [];
+  volumeTrack.style.setProperty("--volume-count", collection.volumes.length);
+
+  collection.volumes.forEach((volume, index) => {
     const tab = document.createElement("button");
     tab.className = "volume-tab";
     tab.type = "button";
     tab.role = "tab";
     tab.textContent = volume.number;
-    tab.ariaLabel = `${volume.number} ${volume.title}`;
+    tab.setAttribute("aria-label", `${volume.number} ${volume.title} by ${volume.author}`);
     tab.addEventListener("click", () => setActive(index));
     volumeTrack.appendChild(tab);
     tabs.push(tab);
@@ -364,7 +457,10 @@ function setupUI() {
     button.type = "button";
     button.innerHTML = `
       <span>${volume.number}</span>
-      <span><strong>${volume.title}</strong><small>${volume.original}</small></span>
+      <span>
+        <strong>${volume.title}</strong>
+        <small>${volume.author} · ${volume.original}</small>
+      </span>
       <span>${volume.written}</span>
     `;
     button.addEventListener("click", () => {
@@ -374,13 +470,33 @@ function setupUI() {
     item.appendChild(button);
     indexList.appendChild(item);
   });
-  updateUI(true);
-  updatePreservedCount();
+}
+
+function updateCollectionUI() {
+  const collection = currentCollection();
+  document.documentElement.style.setProperty("--accent", collection.accent);
+  document.documentElement.style.setProperty("--glow", collection.glow);
+  state.glowTarget.set(collection.glow);
+  ui.collectionMark.textContent = collection.mark;
+  ui.collectionSubtitle.textContent = collection.subtitle.toUpperCase();
+  ui.collectionFooter.textContent = collection.footer;
+  ui.indexKicker.textContent = `SHELF ${collection.number} · COMPLETE REGISTER`;
+  ui.indexTitle.textContent = collection.title;
+  ui.indexDescription.textContent = collection.description;
+  ui.eraStart.textContent = state.collection === 0 ? "19" : "20";
+  ui.eraEnd.textContent = state.collection === 0 ? "24" : "23";
+  collectionTabs.forEach((tab, index) => {
+    tab.setAttribute("aria-selected", index === state.collection ? "true" : "false");
+    tab.tabIndex = index === state.collection ? 0 : -1;
+  });
 }
 
 function updateUI(immediate = false) {
-  const volume = volumes[state.active];
-  const nodes = [ui.number, ui.year, ui.title, ui.original, ui.summary];
+  const collection = currentCollection();
+  const volume = currentVolume();
+  const nodes = [ui.number, ui.year, ui.title, ui.original, ui.author, ui.summary];
+  window.clearTimeout(uiTimer);
+
   if (!immediate && !reducedMotion) {
     nodes.forEach((node) => {
       node.animate(
@@ -394,79 +510,137 @@ function updateUI(immediate = false) {
       );
     });
   }
-  window.setTimeout(
+
+  uiTimer = window.setTimeout(
     () => {
-      ui.number.textContent = `ARCHIVE ${volume.number}`;
+      ui.number.textContent = `${collection.shortTitle} ${volume.number}`;
       ui.year.textContent = volume.date;
       ui.title.textContent = volume.title;
       ui.original.textContent = volume.original;
+      ui.author.textContent = volume.author.toUpperCase();
       ui.summary.textContent = volume.summary;
-      ui.count.textContent = `${volume.number} — 07`;
+      ui.count.textContent = `${volume.number} — ${String(collection.volumes.length).padStart(2, "0")}`;
     },
-    immediate || reducedMotion ? 0 : 260,
+    immediate || reducedMotion ? 0 : 250,
   );
+
   tabs.forEach((tab, index) => {
     tab.setAttribute("aria-selected", index === state.active ? "true" : "false");
     tab.tabIndex = index === state.active ? 0 : -1;
   });
+  updatePreservedCount();
+}
+
+function setCollection(index) {
+  const next = (index + collections.length) % collections.length;
+  if (next === state.collection) return;
+  if (state.detailOpen) closeDetail(false);
+  if (state.indexOpen) closeIndex(false);
+  state.lastActive[state.collection] = state.active;
+  state.collection = next;
+  state.active = state.lastActive[next];
+  state.hovered = -1;
+  rebuildShelfUI();
+  updateCollectionUI();
+  updateUI();
+  canvas.classList.remove("is-hovering");
 }
 
 function setActive(index, openAfter = false) {
-  if (state.detailOpen) closeDetail();
+  if (state.detailOpen) closeDetail(false);
+  const volumes = currentVolumes();
   state.active = (index + volumes.length) % volumes.length;
+  state.lastActive[state.collection] = state.active;
   updateUI();
   if (openAfter) window.setTimeout(openDetail, reducedMotion ? 0 : 420);
 }
 
-function openDetail() {
-  if (state.indexOpen) closeIndex();
-  state.detailOpen = true;
-  const volume = volumes[state.active];
-  ui.detailKicker.textContent = `ARCHIVE ${volume.number} · ${volume.genre.toUpperCase()}`;
+function fillDetail(volume) {
+  const collection = currentCollection();
+  ui.detailKicker.textContent =
+    `${collection.shortTitle} ${volume.number} · ${volume.genre.toUpperCase()}`;
   ui.detailTitle.textContent = volume.title;
   ui.detailOriginal.textContent = volume.original;
+  ui.detailAuthor.textContent = `by ${volume.author}`;
   ui.detailDate.textContent = volume.date;
   ui.detailStatus.textContent = volume.status;
   ui.detailMotif.textContent = volume.motif;
-  ui.detailDescription.textContent = volume.description;
-  ui.detailNote.textContent = volume.note;
+  ui.detailThemes.innerHTML = volume.themes.map((theme) => `<span>${theme}</span>`).join("");
+  ui.detailCopy.innerHTML = [
+    ...volume.body.map(
+      (paragraph, index) => `<p${index === 0 ? ' class="dropcap"' : ""}>${paragraph}</p>`,
+    ),
+    `<p class="curatorial-note"><span>CURATORIAL NOTE</span>${volume.note}</p>`,
+  ].join("");
+  ui.discussionList.innerHTML = volume.discussion
+    .map(
+      (item, index) => `
+        <article>
+          <span>${String(index + 1).padStart(2, "0")} / ${item.label}</span>
+          <p>${item.text}</p>
+        </article>
+      `,
+    )
+    .join("");
   ui.detailQuestion.textContent = volume.question;
+  ui.sourceList.innerHTML = volume.sources
+    .map(
+      (source) => `
+        <a href="${source.url}" target="_blank" rel="noopener noreferrer">
+          <span>${source.type}</span>
+          <strong>${source.label}</strong>
+          <i aria-hidden="true">↗</i>
+        </a>
+      `,
+    )
+    .join("");
+}
+
+function openDetail() {
+  if (state.indexOpen) closeIndex(false);
+  state.detailOpen = true;
+  const volume = currentVolume();
+  fillDetail(volume);
   detailPanel.classList.add("is-open");
   detailPanel.setAttribute("aria-hidden", "false");
-  ui.preserveButton.classList.toggle("is-preserved", state.preserved.has(state.active));
-  ui.preserveButton.querySelector(".preserve-button__label").textContent = state.preserved.has(
-    state.active,
-  )
+  detailPanel.querySelector(".detail-panel__scroll").scrollTop = 0;
+  const isPreserved = state.preserved.has(volume.id);
+  ui.preserveButton.classList.toggle("is-preserved", isPreserved);
+  ui.preserveButton.querySelector(".preserve-button__label").textContent = isPreserved
     ? "THIS VOLUME HAS BEEN PRESERVED"
     : "REFUSE THE FIRE. PRESERVE THIS VOLUME.";
   document.querySelector("#close-detail").focus({ preventScroll: true });
 }
 
-function closeDetail() {
+function closeDetail(returnFocus = true) {
   state.detailOpen = false;
   detailPanel.classList.remove("is-open");
   detailPanel.setAttribute("aria-hidden", "true");
-  document.querySelector("#inspect-button").focus({ preventScroll: true });
+  if (returnFocus) document.querySelector("#inspect-button").focus({ preventScroll: true });
 }
 
 function openIndex() {
-  if (state.detailOpen) closeDetail();
+  if (state.detailOpen) closeDetail(false);
   state.indexOpen = true;
   indexPanel.classList.add("is-open");
   indexPanel.setAttribute("aria-hidden", "false");
   document.querySelector("#close-index").focus({ preventScroll: true });
 }
 
-function closeIndex() {
+function closeIndex(returnFocus = true) {
   state.indexOpen = false;
   indexPanel.classList.remove("is-open");
   indexPanel.setAttribute("aria-hidden", "true");
-  document.querySelector("#index-trigger").focus({ preventScroll: true });
+  if (returnFocus) document.querySelector("#index-trigger").focus({ preventScroll: true });
 }
 
 function preserveVolume() {
-  state.preserved.add(state.active);
-  localStorage.setItem("kafka-preserved", JSON.stringify([...state.preserved]));
+  const volume = currentVolume();
+  state.preserved.add(volume.id);
+  localStorage.setItem(
+    "unfinished-archive-preserved",
+    JSON.stringify([...state.preserved]),
+  );
   ui.preserveButton.classList.add("is-preserved");
   ui.preserveButton.querySelector(".preserve-button__label").textContent =
     "THIS VOLUME HAS BEEN PRESERVED";
@@ -474,38 +648,63 @@ function preserveVolume() {
   toast.classList.add("is-visible");
   window.clearTimeout(preserveVolume.toastTimer);
   preserveVolume.toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2800);
-  redLight.intensity = 55;
+  accentLight.intensity = 55;
 }
 
 function updatePreservedCount() {
-  ui.preservedTotal.textContent = `${String(state.preserved.size).padStart(2, "0")} / 07`;
+  const collection = currentCollection();
+  const preservedHere = collection.volumes.filter((volume) =>
+    state.preserved.has(volume.id),
+  ).length;
+  ui.preservedTotal.textContent =
+    `${String(preservedHere).padStart(2, "0")} / ${String(collection.volumes.length).padStart(2, "0")}`;
 }
 
 function updateBookTargets() {
   const mobile = window.innerWidth <= 900;
-  archive.position.x = mobile ? 0 : state.detailOpen ? -1.25 : 1.65;
-  archive.position.y = mobile ? -1.05 : -0.18;
+  archive.position.x = damp(
+    archive.position.x,
+    mobile ? 0 : state.detailOpen ? -1.25 : 1.65,
+    4.5,
+    1 / 60,
+  );
+  archive.position.y = damp(archive.position.y, mobile ? -1.1 : -0.18, 4.5, 1 / 60);
 
-  books.forEach((book, index) => {
-    let delta = index - state.active;
-    if (delta > volumes.length / 2) delta -= volumes.length;
-    if (delta < -volumes.length / 2) delta += volumes.length;
+  shelfSets.forEach((shelf, collectionIndex) => {
+    const shelfDelta = collectionIndex - state.collection;
+    shelf.group.userData.targetY = shelfDelta * -3.1;
+    shelf.group.userData.targetZ = Math.abs(shelfDelta) * -2.2;
+    shelf.group.userData.targetRotation = shelfDelta * 0.09;
 
-    if (state.detailOpen) {
-      if (index === state.active) {
-        book.userData.targetPosition.set(mobile ? 0 : -0.1, mobile ? 0.05 : 0.14, 1.15);
-        book.userData.targetScale = mobile ? 1.25 : 1.62;
-        book.userData.targetRotation = mobile ? 0.12 : 0.28;
+    const volumes = collections[collectionIndex].volumes;
+    const activeIndex =
+      collectionIndex === state.collection ? state.active : state.lastActive[collectionIndex];
+    shelf.books.forEach((book, bookIndex) => {
+      let bookDelta = bookIndex - activeIndex;
+      if (bookDelta > volumes.length / 2) bookDelta -= volumes.length;
+      if (bookDelta < -volumes.length / 2) bookDelta += volumes.length;
+
+      if (state.detailOpen && collectionIndex === state.collection) {
+        if (bookIndex === state.active) {
+          book.userData.targetPosition.set(mobile ? 0 : -0.1, mobile ? 0.05 : 0.14, 1.15);
+          book.userData.targetScale = mobile ? 1.22 : 1.62;
+          book.userData.targetRotation = mobile ? 0.12 : 0.28;
+        } else {
+          book.userData.targetPosition.set(bookDelta * 1.3, -0.15, -2.6 - Math.abs(bookDelta));
+          book.userData.targetScale = 0.65;
+          book.userData.targetRotation = bookDelta * -0.2;
+        }
       } else {
-        book.userData.targetPosition.set(delta * 1.3, -0.15, -2.6 - Math.abs(delta));
-        book.userData.targetScale = 0.65;
-        book.userData.targetRotation = delta * -0.2;
+        book.userData.targetPosition.set(
+          bookDelta * 0.92,
+          -Math.abs(bookDelta) * 0.025,
+          -Math.abs(bookDelta) * 0.19,
+        );
+        book.userData.targetScale =
+          bookIndex === activeIndex ? 1.12 : Math.max(0.68, 0.92 - Math.abs(bookDelta) * 0.035);
+        book.userData.targetRotation = bookDelta * -0.12;
       }
-    } else {
-      book.userData.targetPosition.set(delta * 0.93, -Math.abs(delta) * 0.025, -Math.abs(delta) * 0.19);
-      book.userData.targetScale = index === state.active ? 1.12 : 0.92 - Math.abs(delta) * 0.035;
-      book.userData.targetRotation = delta * -0.12;
-    }
+    });
   });
 }
 
@@ -527,46 +726,68 @@ function animate() {
   camera.position.z = damp(camera.position.z, state.detailOpen ? 5.3 : 6.2, 3.4, delta);
   camera.lookAt(0, -0.1, 0);
 
-  books.forEach((book, index) => {
-    const target = book.userData.targetPosition;
-    book.position.x = damp(book.position.x, target.x, 6.3, delta);
-    book.position.y = damp(
-      book.position.y,
-      target.y + (state.detailOpen && index === state.active ? Math.sin(elapsed * 1.1) * 0.025 : 0),
-      6.3,
-      delta,
-    );
-    book.position.z = damp(book.position.z, target.z, 6.3, delta);
-    const hoverLift = state.hovered === index && !state.detailOpen ? 0.08 : 0;
-    book.position.y += damp(0, hoverLift, 3.2, delta);
-    const scale = damp(book.scale.x, book.userData.targetScale, 6.3, delta);
-    book.scale.setScalar(scale);
-    book.rotation.y = damp(book.rotation.y, book.userData.targetRotation, 6.3, delta);
-    book.rotation.x = damp(
-      book.rotation.x,
-      state.detailOpen && index === state.active ? state.pointerSmooth.y * -0.055 : 0,
-      4,
-      delta,
-    );
-    book.rotation.z = damp(
-      book.rotation.z,
-      state.detailOpen && index === state.active ? state.pointerSmooth.x * -0.035 : 0,
-      4,
-      delta,
-    );
-    const coverTarget = state.detailOpen && index === state.active ? -1.24 : 0;
-    book.userData.frontPivot.rotation.y = damp(
-      book.userData.frontPivot.rotation.y,
-      coverTarget,
+  shelfSets.forEach((shelf, collectionIndex) => {
+    shelf.group.position.y = damp(shelf.group.position.y, shelf.group.userData.targetY, 4.2, delta);
+    shelf.group.position.z = damp(shelf.group.position.z, shelf.group.userData.targetZ, 4.2, delta);
+    shelf.group.rotation.x = damp(
+      shelf.group.rotation.x,
+      shelf.group.userData.targetRotation,
       4.2,
       delta,
     );
-    book.userData.clothMaterial.emissiveIntensity = state.hovered === index ? 0.08 : 0;
+
+    shelf.books.forEach((book, bookIndex) => {
+      const target = book.userData.targetPosition;
+      book.position.x = damp(book.position.x, target.x, 6.3, delta);
+      const floating =
+        state.detailOpen &&
+        collectionIndex === state.collection &&
+        bookIndex === state.active
+          ? Math.sin(elapsed * 1.1) * 0.025
+          : 0;
+      book.position.y = damp(book.position.y, target.y + floating, 6.3, delta);
+      if (
+        collectionIndex === state.collection &&
+        state.hovered === bookIndex &&
+        !state.detailOpen
+      ) {
+        book.position.y += 0.055;
+      }
+      book.position.z = damp(book.position.z, target.z, 6.3, delta);
+      const scale = damp(book.scale.x, book.userData.targetScale, 6.3, delta);
+      book.scale.setScalar(scale);
+      book.rotation.y = damp(book.rotation.y, book.userData.targetRotation, 6.3, delta);
+      const isOpenBook =
+        state.detailOpen &&
+        collectionIndex === state.collection &&
+        bookIndex === state.active;
+      book.rotation.x = damp(
+        book.rotation.x,
+        isOpenBook ? state.pointerSmooth.y * -0.055 : 0,
+        4,
+        delta,
+      );
+      book.rotation.z = damp(
+        book.rotation.z,
+        isOpenBook ? state.pointerSmooth.x * -0.035 : 0,
+        4,
+        delta,
+      );
+      book.userData.frontPivot.rotation.y = damp(
+        book.userData.frontPivot.rotation.y,
+        isOpenBook ? -1.24 : 0,
+        4.2,
+        delta,
+      );
+      book.userData.clothMaterial.emissiveIntensity =
+        collectionIndex === state.collection && state.hovered === bookIndex ? 0.08 : 0;
+    });
   });
 
   dust.rotation.y = elapsed * 0.004;
   dust.position.y = Math.sin(elapsed * 0.12) * 0.08;
-  redLight.intensity = damp(redLight.intensity, 18, 2.8, delta);
+  accentLight.color.lerp(state.glowTarget, 0.04);
+  accentLight.intensity = damp(accentLight.intensity, 18, 2.8, delta);
   renderer.render(scene, camera);
 }
 
@@ -581,10 +802,11 @@ function updatePointer(event) {
 function hitTest(event) {
   updatePointer(event);
   raycaster.setFromCamera(state.pointer, camera);
-  const hits = raycaster.intersectObjects(books, true);
+  const shelf = currentShelf();
+  const hits = raycaster.intersectObjects(shelf.books, true);
   if (!hits.length) return -1;
   let object = hits[0].object;
-  while (object.parent && object.parent !== archive) object = object.parent;
+  while (object.parent && object.parent !== shelf.group) object = object.parent;
   return object.userData.index ?? -1;
 }
 
@@ -595,7 +817,7 @@ canvas.addEventListener("pointermove", (event) => {
 });
 
 canvas.addEventListener("pointerdown", (event) => {
-  state.dragStart = { x: event.clientX, y: event.clientY, time: performance.now() };
+  state.dragStart = { x: event.clientX, y: event.clientY };
   canvas.setPointerCapture(event.pointerId);
 });
 
@@ -641,7 +863,9 @@ window.addEventListener("keydown", (event) => {
   if (state.detailOpen || state.indexOpen) return;
   if (event.key === "ArrowRight") setActive(state.active + 1);
   if (event.key === "ArrowLeft") setActive(state.active - 1);
-  if (event.key === "Enter") openDetail();
+  if (event.key === "ArrowDown" || event.key === "]") setCollection(state.collection + 1);
+  if (event.key === "ArrowUp" || event.key === "[") setCollection(state.collection - 1);
+  if (event.key === "Enter" && document.activeElement === document.body) openDetail();
 });
 
 window.addEventListener("resize", () => {
@@ -654,13 +878,33 @@ window.addEventListener("resize", () => {
 document.querySelector("#prev-button").addEventListener("click", () => setActive(state.active - 1));
 document.querySelector("#next-button").addEventListener("click", () => setActive(state.active + 1));
 document.querySelector("#inspect-button").addEventListener("click", openDetail);
-document.querySelector("#close-detail").addEventListener("click", closeDetail);
+document.querySelector("#close-detail").addEventListener("click", () => closeDetail());
 document.querySelector("#index-trigger").addEventListener("click", openIndex);
-document.querySelector("#close-index").addEventListener("click", closeIndex);
+document.querySelector("#close-index").addEventListener("click", () => closeIndex());
 document.querySelector("#preserve-button").addEventListener("click", preserveVolume);
 document.querySelector("#home-button").addEventListener("click", () => setActive(0));
 
-setupUI();
+setupCollectionSwitcher();
+rebuildShelfUI();
+updateCollectionUI();
+updateUI(true);
+
+window.__unfinishedArchive = {
+  collections: collections.map((collection) => ({
+    id: collection.id,
+    volumes: collection.volumes.length,
+  })),
+  totalVolumes,
+  setCollection,
+  setActive,
+  openDetail,
+  getState: () => ({
+    collection: state.collection,
+    active: state.active,
+    detailOpen: state.detailOpen,
+    indexOpen: state.indexOpen,
+  }),
+};
 
 window.addEventListener("load", () => {
   window.setTimeout(
